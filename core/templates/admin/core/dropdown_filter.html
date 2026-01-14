@@ -1,0 +1,12 @@
+{% load i18n %}
+<h3>{% blocktranslate with filter_title=title %}By {{ filter_title }}{% endblocktranslate %}</h3>
+<select onchange="window.location.href=this.value" style="margin-left: 10px; width: calc(100% - 20px);">
+    <option value="?">{% translate 'All' %}</option>
+    {% for choice in choices %}
+        {% if not choice.selected %}
+            <option value="{{ choice.query_string }}">{{ choice.display }}</option>
+        {% else %}
+            <option value="{{ choice.query_string }}" selected>{{ choice.display }}</option>
+        {% endif %}
+    {% endfor %}
+</select>

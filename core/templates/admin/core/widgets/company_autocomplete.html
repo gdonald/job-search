@@ -1,0 +1,68 @@
+<select name="{{ widget.name }}" id="{{ widget.attrs.id }}"{% include "django/forms/widgets/attrs.html" %}>
+  {% for group_name, group_choices, group_index in widget.optgroups %}
+    {% for option in group_choices %}
+      <option value="{{ option.value|stringformat:'s' }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+    {% endfor %}
+  {% endfor %}
+</select>
+
+<script>
+(function($) {
+    $(function() {
+        var $select = $('#{{ widget.attrs.id }}');
+        $select.select2({
+            ajax: {
+                url: '{{ widget.autocomplete_url }}',
+                dataType: 'json',
+                delay: 250,
+                cache: true,
+                data: function(params) {
+                    return { term: params.term || '' };
+                },
+                processResults: function(data) {
+                    return { results: data.results || [] };
+                },
+                error: function() {
+                    return { results: [] };
+                }
+            },
+            minimumInputLength: 0,
+            allowClear: true,
+            placeholder: '---------',
+            tags: true,
+            createTag: function(params) {
+                var term = $.trim(params.term);
+                if (term === '') {
+                    return null;
+                }
+                return {
+                    id: '_new:' + term,
+                    text: term,
+                    newTag: true
+                };
+            }
+        });
+
+        $select.on('select2:select', function(e) {
+            var data = e.params.data;
+            if (data.newTag) {
+                var companyName = data.text;
+                $.ajax({
+                    url: '{{ widget.autocomplete_url }}',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    data: JSON.stringify({ name: companyName }),
+                    success: function(response) {
+                        var newOption = new Option(response.name, response.id, true, true);
+                        $select.find('option[value^="_new:"]').remove();
+                        $select.append(newOption).trigger('change');
+                    }
+                });
+            }
+        });
+    });
+})(django.jQuery);
+</script>
